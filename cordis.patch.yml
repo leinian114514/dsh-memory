@@ -1,6 +1,6 @@
 - insert:
     - id: dsh-memory
-      name: dsh-memory
+      name: dsh-memory-nian
       # 需要 tools（注册记忆工具）；pre-step 钩子通过 ctx.on 挂，不强依赖 agents
       inject: [tools]
       config:
