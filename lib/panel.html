@@ -1376,6 +1376,8 @@ $("#addbtn").onclick=function(){openEditor(null)};
       if(r.status===401){
         btn.textContent='⚠️ 被拒绝';
         btn.title='面板鉴权没过（401）。刷新一次页面再试。';
+        // ⚠️ 必须自己把按钮放回来：上面已经禁用了，这里 return 会让按钮永久点不动
+        btn.disabled=false;
         return;
       }
       var j=await r.json();
