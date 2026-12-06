@@ -18,7 +18,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=23.4.0"
   },
   "keywords": [
     "deepseek-harness",
@@ -40,10 +40,7 @@
     },
     "client": {
       "platform": "web",
-      "immediately": true,
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-slots"
-      ]
+      "immediately": true
     }
   }
 }

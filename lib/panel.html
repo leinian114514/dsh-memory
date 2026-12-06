@@ -1367,8 +1367,17 @@ $("#addbtn").onclick=function(){openEditor(null)};
     try{
       var ac=new AbortController();
       var timer=setTimeout(function(){ac.abort()},8000);
-      var r=await fetch('/dsh-memory/compact',{method:'POST',signal:ac.signal});
+      var r=await fetch('/dsh-memory/compact',{method:'POST',signal:ac.signal,headers:{'x-dsh-memory-panel':'1'}});
       clearTimeout(timer);
+      // 🛑 2026-12-06 修：以前没带 x-dsh-memory-panel，后端 trustOk 直接 401，
+      //    而 401 回的是纯文本 'unauthorized' ⇒ r.json() 抛错 ⇒ 落到下面 catch
+      //    被当成「连接被断＝压缩已开始」⇒ 界面显示「已发起」，实际什么都没发生。
+      //    现在先看状态码，401 明确报被拒。
+      if(r.status===401){
+        btn.textContent='⚠️ 被拒绝';
+        btn.title='面板鉴权没过（401）。刷新一次页面再试。';
+        return;
+      }
       var j=await r.json();
       if(j.ok){
         btn.textContent='🧻 已发起';

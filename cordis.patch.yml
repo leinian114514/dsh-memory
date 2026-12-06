@@ -1,11 +1,11 @@
 - insert:
-    - id: dsh-memory
+    - id: dsh-memory-nian
       name: dsh-memory-nian
       # 需要 tools（注册记忆工具）；pre-step 钩子通过 ctx.on 挂，不强依赖 agents
       inject: [tools]
       config:
         # 🛑 这里不要写死盘符 / 绝对路径：本文件**随包发布**，别人的机器上没有 D 盘，
-        #    dbPath 指过去会在 mkdirSync 抛 ENOENT，记忆库整个打不开（12 个工具全废）。
+        #    dbPath 指过去会在 mkdirSync 抛 ENOENT，记忆库整个打不开（全部工具只回「库不存在」）。
         #    dbPath 默认 <workspace>/.dsh-memory/memory.db，workspace 默认当前工作区，
         #    本机要特殊路径就在自己的 profile 里覆盖，别写进这个 patch。
         # 正式切换：前缀去掉，工具直接叫 memory_search / memory_remember …

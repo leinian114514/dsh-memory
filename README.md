@@ -67,7 +67,7 @@ CJK bigram 切分 + BM25 打分，额外叠一层拼音和首字母：
 每层还有一张 `<层>_hist` 版本表：`memory_update` 改动内容之前，
 插件会先把旧值整条写进去（不是靠数据库触发器），所以版本历史一定和实际改动同步。
 
-## 十九个工具
+## 二十个工具
 
 | 工具 | 用途 |
 |---|---|
@@ -75,6 +75,7 @@ CJK bigram 切分 + BM25 打分，额外叠一层拼音和首字母：
 | `memory_read` | 按 id 读一条完整内容与元数据（读一次算一次「用过」） |
 | `memory_remember` | 写一条新记忆。写入前自动查重，近邻会给提示 |
 | `memory_update` | 改内容 / 关键词 / 状态 / 归属 / 发生时间 / 情境 / 情绪；改前自动留快照 |
+| **`memory_done`** | **把一条标成「已完成」**：状态改 `stale`（完结但留档、还能搜到），并记一句怎么完成的。专给 todo / plan 用 —— 做完不标，下次照着清单会把同一件事重做一遍 |
 | **`memory_forget`** | **删一条**。默认只归档（随时能找回来），传 `hard=true` 才物理删除，且删除前仍留快照 |
 | `memory_project` | 取某个项目的全部记忆，按子类分组。支持 `父/子/孙` 多层，传父名会带出所有下级 |
 | **`memory_project_core`** | **读写项目核心 Markdown**（每个项目一份，按关键词注入）。写入会返回字数与上限，超了当场说「超多少、注入会被截断」 |
@@ -277,8 +278,12 @@ memory_timeline id=<前12位>
 
 **① 落档催办（`agent/pre-step`）**
 
-上下文水位到 `remindTokens`（读 `~/.dsh/auto-checkpoint.json`）时，在模型生成**之前**插一条提醒，
+上下文水位到 `remindTokens` 时，在模型生成**之前**插一条提醒，
 让你先写 `precompact-<session>.md`。走预发（直接进上下文），不弹确认框，不占你一次点击。
+
+`remindTokens` 的查找顺序：环境变量 `DSH_MEMORY_REMIND_TOKENS` → `~/.dsh/dsh-memory.json` 里的
+`remindTokens` → 内置默认 `650000`。**这个配置文件是可选的**，不存在就用默认值，
+不需要自己创建（想调就写一行 `{"remindTokens": 650000}`）。
 
 拿不到 `agent.session` 时退回轮次判据：每 `precompactEveryTurns` 轮查一次落档新鲜度，
 超过 `precompactFreshMs` 没更新就算旧。这样功能不至于哑掉。
@@ -340,19 +345,19 @@ memory_timeline id=<前12位>
 
 不需要 Node、不需要 npm、不需要命令行。
 
-### 方式二：npm（包名 `dsh-memory-nian`）
+### 方式二：npm（包名 `dsh-memory-nian`）—— **尚未上线，现在用会失败**
 
 ```bash
 dsh plugin add dsh-memory-nian --profile <your-profile>
 ```
 
-> 注意：这个包**还没发布到 npm**（`dsh-memory` 那个名字已被别人占用）。
-> 在它上线之前请用方式一。
+> ⚠️ 这个包**还没发布到 npm**（`dsh-memory` 那个名字已被别人占用）。
+> 在它上线之前**请只用方式一**，否则命令会报找不到包。
 
 装完都重启 DSH。插件自带 `cordis.patch.yml`（`dsh.bundle.patch`），会自动 insert 插件行。
 
-**第一次运行不需要任何准备**：库文件不存在时会自动建表（13 张表 + 15 个索引），
-直接就能写。已有旧库也能直接用 —— 同一套 `IF NOT EXISTS` 语句会只补缺的表，不碰数据。
+**第一次运行不需要任何准备**：库文件不存在时会自动建表（memory.db 12 张表 + sessions.db 3 张表，
+共 15 张表 13 个索引），直接就能写。已有旧库也能直接用 —— 同一套 `IF NOT EXISTS` 语句会只补缺的表，不碰数据。
 
 ## ⚠️ 插件冲突（装之前先看这段）
 
@@ -383,25 +388,38 @@ DSH 拒绝**同名工具**注册，而且失败是**静默**的 —— 表现是
 
 | 键 | 默认 | 说明 |
 |---|---|---|
-| `dbPath` | `<workspace>/.dsh-memory/memory.db` | 库文件位置 |
-| `workspace` | 进程 cwd | 工作区根 |
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `dataRoot` | 空 | **所有工作区共用一份库的总开关**。填一个目录，`memory.db` / `sessions.db` / 向量缓存 / 账本 / 项目核心全落那儿，记忆不再随工作区分裂 |
+| `workspace` | 空 | 工作区根（落档与数据目录的兜底）。空 = 不按工作区，数据落到 `~/.dsh/dsh-memory` |
+| `dbPath` | `<数据目录>/memory.db` | 库文件位置。优先级高于 `dataRoot`，填了它 `dataRoot` 就不管库文件了 |
+| `projectCoreRoot` | `<数据目录>/_项目核心` | 项目核心 Markdown 目录 |
+| `coreMemoryPath` | `~/.dsh/memory/MEMORY.md` | 常驻核心记忆文件位置（只读它、不改它） |
 | `toolPrefix` | `''` | 与别的记忆插件并存时加前缀，避免工具重名被拒注册 |
 | `firstTurn` | `true` | 首轮是否做结构化快照注入 |
-| `firstTurnMaxChars` | `8000` | 首轮注入的字符上限 |
+| `firstTurnMaxChars` | `16000` | 首轮注入的字符上限 |
 | `hit` | `true` | 是否做每轮关键词命中注入 |
 | `hitTopK` | `2` | 每轮最多注入几条 |
 | `reanchor` | `true` | 压缩后是否重注入长期记忆 |
 | `precompactNudge` | `true` | 上下文快满时催你写落档（预发，不弹框） |
 | `precompactEveryTurns` | `15` | 拿不到 token 水位时，每几轮查一次落档新鲜度 |
 | `precompactFreshMs` | `1800000`（30 分钟） | 落档多久没更新算「旧」 |
-| `autoCompactAfterPrecompact` | `true` | 落档写完自动调 `/compact` |
-| `precompactJustWrittenMs` | `600000`（10 分钟） | 「落档刚写完」的判定窗口 |
+| `autoCompactAfterPrecompact` | `true` | 落档够新时自动压缩 |
+| `precompactJustWrittenMs` | `1800000`（30 分钟） | 「落档刚写完」的判定窗口 |
+| `compactCooldownMs` | 见代码 | 两次自动压缩的最小间隔 |
 | `dedupeJaccard` | `0.65` | 写入查重阈值；设 `1` 等于关掉 |
 | `reflect` | `true` | 是否发「该记点什么了」的提醒 |
-| `reflectEveryTurns` | `10` | **干满几轮没写记忆才提醒**（按轮次，不按时间） |
+| `reflectEveryTurns` | `7` | **干满几轮没写记忆才提醒**（按轮次，不按时间） |
 | `reflectIdleMs` | `0` | 时间判据，默认关；设成毫秒数则与轮次判据取或 |
 | `reflectCooldownMs` | `2400000`（40 分钟） | 两次提醒的最小间隔 |
+| `reflectWeight` | 见代码 | 提醒触发所需的加权分 |
+| `autoCapture` | `false` | 自动捕获「明确偏好/规矩」为记忆（默认关，交给模型自己判断） |
+| `autoCaptureEveryTurns` / `autoCaptureMaxPerSession` | 见代码 | 自动捕获的节流 |
+| `vector` | 见代码 | 向量检索相关开关 |
+| `domainDownweight` | `false` | 命中后按「这一轮在干什么」降权（默认关：判错时会把该出现的记忆压下去） |
+| `projectDownweight` | 见 `cordis.patch.yml` | 命中按**项目**降权：其他项目的条目压到这个倍数 |
 | `coreTool` | `false` | 是否注册 `memory_core`（需先禁用 `dsh-core-memory`） |
+| `diagEvents` | 见代码 | 诊断用的事件记录开关 |
 | `debugFile` | 空 | 填路径才写运行日志 |
 
 ## 数据与隐私
@@ -427,6 +445,25 @@ DSH 拒绝**同名工具**注册，而且失败是**静默**的 —— 表现是
    原话要留就单独存一条 `branch` + `category: quote`。
 
 ## 更新日志
+
+### 0.7.13（2026-12-06）
+
+**包名一致性 + 首次安装健壮性**（这版之前：装上会静默失效，且不报错）
+
+- 修：`cordis.patch.yml` 的 `name` 与 `lib/client.js` 的 factory `id` 仍写着旧包名 `dsh-memory`。
+  加载器拿前者当模块说明符去 import，对不上整行不加载、只留一条 warn；
+  后者是浏览器端注册键，对不上会让面板不出现。两处都改成 `dsh-memory-nian`。
+- 修：水位配置读不到时退回 `700000` —— 那个值比可用窗口还大，**催办一次都不会响**，
+  而且默认不写日志。改为退回内置默认 `650000`。
+- 修：默认数据目录原本取进程启动目录（不是任何工作区），会导致库落进程序安装目录、
+  只读安装位置直接 `EACCES`、换个目录启动就换一份库。改为落到 DSH 自己的数据目录。
+- 修：`inject` 里去掉 `webServer` / `tokenMeter`，改成运行时 `ctx.get()` 取 ——
+  宿主不提供这两个服务的 profile 上，原来整条插件会一直等、根本不加载。
+- 修：面板上的压缩按钮没带鉴权头，请求必然 401，而失败分支被当成「压缩已开始」，
+  界面显示「已发起」而实际什么都没发生。
+- 修：`engines.node` 抬到 `>=23.4.0`（`node:sqlite` 免标志位的下限）。
+- 文档：工具数、表与索引数量、配置表默认值、水位配置文件位置，全部与代码对齐；
+  补上 `memory_done` 与 `dataRoot` 等此前漏写的键。
 
 ### 0.6.4（2026-11-21）
 
