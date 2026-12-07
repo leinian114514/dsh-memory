@@ -42,6 +42,7 @@ box-shadow:0 1px 2px rgba(0,0,0,.22)}
 button:hover{background:linear-gradient(180deg,rgba(124,157,255,.30),rgba(124,157,255,.16));
 border-color:rgba(140,170,255,.52);box-shadow:0 3px 14px rgba(76,110,245,.3)}
 button:active{transform:translateY(1px);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#tlbtn.on{background:rgba(79,110,245,.35);border-color:rgba(124,157,255,.75);color:#eaf1ff}
 #go,#edsave{background:linear-gradient(180deg,#6285ff,#4360dd);border-color:rgba(140,170,255,.7);
 color:#fff;box-shadow:0 2px 12px rgba(76,110,245,.35)}
 #go:hover,#edsave:hover{background:linear-gradient(180deg,#7a98ff,#5470ee);
@@ -176,7 +177,10 @@ flex:0 0 140px}   /* 不给就 flex-shrink 把年月日压到看不清 */
 .err{color:#ff9a9a;font-size:12px;white-space:pre-wrap}
 #plans:empty{display:none}
 .ph{font-size:12.5px;color:#cfdcf2;margin:12px 0 6px;font-weight:600}
-.planrow{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);
+/* 区块底也接同一个透明度：用户 2026-12-07「方案和最近更新底下的那个也要跟着调节」 */
+.planrow{background:var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border:1px solid var(--mem-line,rgba(255,255,255,.08)) !important;
 border-radius:6px;padding:7px 9px;margin-bottom:6px;cursor:pointer}
 .planrow:hover{border-color:rgba(124,157,255,.4)}
 .ptop{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#dce9fb}
@@ -189,24 +193,253 @@ border-radius:6px;padding:7px 9px;margin-bottom:6px;cursor:pointer}
 .tlday{margin-bottom:12px;padding-left:10px;border-left:2px solid rgba(124,157,255,.25)}
 .tldate{font-size:12px;color:#8fa6cc;margin-bottom:4px}
 .tlitem{font-size:12px;padding:2px 0;color:#dce9fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tlv{font-size:10.5px;color:#8fa6cc;border:1px solid rgba(255,255,255,.15);border-radius:3px;padding:0 3px;margin-right:4px}
+
+/* ── 编年史竹节轴（2026-12-07）────────────────────────────────────────
+   段宽按那天信息量伸缩；每个项目下面把当天全部标题列出来，能直接点开改。 */
+/* ── 编年史竹节轴 · 提亮版（2026-12-07）──────────────────────────────
+   需求：颜色也太暗了，长时间盯着屏幕刺眼+「还是展示全部字段吧」。
+   ⇒ 底色从 #10131a 提到 #171d27，卡片做成实心块、分类上色、每张卡把
+     层/分类/新改/标题/摘要/项目/时间全摆出来。 */
+.bamtl{overflow-x:auto;overflow-y:hidden;border:1px solid var(--mem-line,#2b3648);
+  border-radius:12px;background:var(--mem-plate,#171d27);margin-bottom:10px}
+.bamtl-inner{position:relative;height:424px}
+.bampole{position:absolute;left:0;right:0;top:24px;height:3px;
+  background:linear-gradient(90deg,transparent,var(--mem-accent,#5b7aab) 1%,var(--mem-accent,#5b7aab) 99%,transparent)}
+.bamknot{position:absolute;top:24px;width:16px;height:16px;border-radius:4px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  background:linear-gradient(145deg,#4a628c,#2a3853);border:1px solid #6d8cc0;
+  box-shadow:0 0 0 3px #171d27,0 2px 6px rgba(0,0,0,.5);z-index:5}
+.bamdate{position:absolute;top:24px;transform:translate(-100%,-50%);padding-right:18px;
+  font-size:11.5px;color:var(--mem-text,#b9c8e0);white-space:nowrap;text-align:right;z-index:6;
+  font-variant-numeric:tabular-nums;line-height:1.3}
+.bamdate em{display:block;font-style:normal;font-size:10px;color:#7d8aa2}
+
+/* 一个项目一行：项目名在左，那天的全部条目横向铺开 */
+/* 每个项目一个小区块，横向并排粘在主轴下面 —— 不再一个项目占一行 */
+.bamseg{position:absolute;top:44px;display:flex;align-items:flex-start;
+  gap:12px;z-index:3}
+.bamproj{display:flex;flex-direction:column;gap:6px;
+  border-left:2px solid var(--mem-accent,#7cc4ff);opacity:.98;
+  border-radius:0 0 0 8px;padding:2px 0 2px 10px}
+.bamprojn{font-size:11px;color:var(--mem-text,#c2cfe6);white-space:nowrap;
+  cursor:pointer;padding:0 2px;border-radius:3px}
+.bamprojn:hover{background:rgba(124,157,255,.14)}
+.bamprojn i{font-style:normal;color:var(--mem-accent,#7cc4ff);margin-left:5px;
+  font-variant-numeric:tabular-nums}
+
+.bampjn-old{flex:0 0 108px;font-size:11px;color:var(--mem-text,#c2cfe6);text-align:right;padding:6px 10px 0 0;
+  cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.bampjn:hover{color:#eaf2ff}
+.bampjn i{font-style:normal;color:#7cc4ff;margin-left:5px;font-variant-numeric:tabular-nums}
+.bamcells{display:grid;grid-template-rows:repeat(2,182px);
+  grid-auto-flow:column;grid-auto-columns:340px;gap:10px;align-items:start}
+
+/* 一张卡 = 一条记忆的全部字段 */
+.bambd{width:340px;flex:0 0 340px;box-sizing:border-box;cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;padding:9px 12px;border-radius:10px;
+  background:var(--mem-card,#1e2632);border:1px solid var(--mem-line,#2d3849);border-left:3px solid var(--mem-accent,#3f5a7e);
+  white-space:normal;overflow:hidden;transition:background .12s,border-color .12s}
+.bambd:hover{background:var(--mem-hover,#26303f);border-color:var(--mem-accent,#43536e);
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.45)}
+.bd-top{display:flex;align-items:center;gap:5px;font-size:9.5px;line-height:1}
+.bdk{font-style:normal;padding:1px 5px;border-radius:3px;background:#3a2f1a;color:#e8c27a}
+.bdk.new{background:#1c3340;color:#84c8e8}
+.bdv{font-style:normal;color:var(--mem-dim,#7d8aa2)}
+.bdv b,.bdc b{font-weight:400;opacity:.72;margin-left:3px}
+.bdc{font-style:normal;padding:1px 6px;border-radius:4px;display:inline-flex;align-items:baseline;gap:0;
+  background:hsl(var(--h) 40% 24%);color:hsl(var(--h) 75% 78%)}
+.bd-t{font-size:11.5px;line-height:1.45;color:var(--mem-text,#e0e9f8);white-space:normal;
+  word-break:break-word}
+.bd-s{font-size:10.5px;line-height:1.45;color:var(--mem-dim,#8d9bb4);white-space:normal;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bd-m{font-size:9.5px;color:var(--mem-dim,#6b7890);margin-top:auto}
+.bamdh{font-size:12.5px;color:var(--mem-text,#c9d3e6);padding:8px 4px;border-bottom:1px solid var(--mem-line,#232c3d);
+  margin-bottom:6px}
+/* 点编年史里的项目名 → 当日明细铺在这；没内容时整块不占位 */
+#bamdetail{margin-top:14px;padding:12px 14px;border:1px solid var(--mem-line,#2b3648);
+  border-radius:10px;background:var(--mem-card,#1e2632);max-height:56vh;overflow:auto}
+#bamdetail:empty{display:none}
+.tlv{font-size:10.5px;color:var(--mem-dim,#8fa6cc);border:1px solid var(--mem-line,rgba(255,255,255,.15));border-radius:3px;padding:0 3px;margin-right:4px}
 .tlk{font-size:10.5px;color:#f0c060;border:1px solid rgba(240,192,96,.45);border-radius:3px;padding:0 3px;margin-right:4px}
 .tlbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px}
 .tlopt{color:#8fa6cc;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:2px 7px;cursor:pointer}
 .tlopt:hover{border-color:rgba(124,157,255,.45);color:#cfdcf2}
 .tlopt.on{background:rgba(76,110,245,.22);border-color:rgba(124,157,255,.6);color:#dce9fb}
 .tlsep{color:rgba(255,255,255,.18)}
+.tlsel{background:rgba(20,28,48,.92);color:#cfdcf2;border:1px solid rgba(255,255,255,.14);
+  border-radius:4px;padding:2px 6px;font-size:11.5px;max-width:160px}
+/* 🆕 4 个标签页 */
+#tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tab{padding:5px 13px;border:1px solid rgba(255,255,255,.12);border-radius:6px;
+  cursor:pointer;font-size:12.5px;color:#8fa6cc;user-select:none}
+.tab:hover{border-color:rgba(124,157,255,.45);color:#cfdcf2}
+.tab.on{background:rgba(76,110,245,.25);border-color:rgba(124,157,255,.6);color:#dce9fb}
+.page{display:none}
+.page.on{display:block}
+/* 方案逐项勾选 */
+.pchk{margin:3px 0;font-size:11.5px;line-height:1.5}
+.pchk label{display:flex;align-items:flex-start;gap:6px;cursor:pointer;color:#a9bcd8}
+.pchk input[type=checkbox]{margin-top:2px;flex:none}
+.pchk .pdone{color:#6b7c93;text-decoration:line-through}
+/* 子分类小标（identity / lesson / impl…） */
+.tlc{display:inline-block;margin:0 6px 0 4px;padding:0 5px;border-radius:3px;
+  background:rgba(124,157,255,.14);color:#9db4da;font-size:10.5px;line-height:16px}
+/* 时间线条目可点 */
+#out .tlitem{cursor:pointer}
+#out .tlitem:hover{background:rgba(124,157,255,.08)}
+
+/* ── 全局换肤（2026-12-07）────────────────────────────────────────────
+   需求：我指的不是里边的颜色，我指的是整一套，你没发现你外边也是暗的吗。
+   只覆盖最外层（页面底、标签页、工具栏、搜索框、按钮、统计格），
+   不动各页自己的规则，避免牵连。 */
+html{background:var(--mem-pg,#0f1116)}
+body{background-color:transparent !important;color:var(--mem-fg,#dfe6f2) !important}
+/* 负 z-index 会掉到根背景下面，图就被 html 的底色盖住了。
+   改成：背景图 z=0、遮罩 z=1、正文所有直接子元素 z=2。 */
+#mem-bg-layer{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;
+  z-index:0;pointer-events:none;display:none}
+#mem-bg-veil{position:fixed;inset:0;z-index:1;pointer-events:none;display:none;
+  background:var(--mem-veil,rgba(10,12,18,.52))}
+body > *:not(#mem-bg-layer):not(#mem-bg-veil){position:relative;z-index:2}
+/* 有背景图时压一层半透明主题色，否则正文全糊在图上。
+   ⚠️ 这里千万别再写 body{--mem-veil:...} —— body 上的定义会盖住 memApplyTheme 设在
+   <html> 上的同名变量，结果换主题、拖「面板透明」滑块全都不生效（2026-12-07 踩过）。 */
+/* ── 按钮统一（2026-12-07）────────────────────────────────────────────
+   以前每个按钮各写各的圆角/内边距/边框色，摆一排看着就"不太对"。
+   这里统一成一套：9px 圆角、同一条边框色、hover 抬 1px + 主色描边。 */
+.skinbtn,.mbtn,.tlsel,.tlopt,#go,.tab{
+  border-radius:9px !important;
+  border:1px solid var(--mem-line,#2a3346) !important;
+  /* 半透明底：贴在背景上而不是浮在上面，透明度由 --btn-alpha 控制（可调） */
+  /* 一层浅浅的上亮下暗，压掉"纯色方块"的塑料感 */
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.10)),
+             var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  color:var(--mem-text,#c9d3e6) !important;
+  font-size:12px;line-height:1.2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.22);
+  transition:background .14s,border-color .14s,transform .14s,box-shadow .14s;
+  cursor:pointer;
+}
+.skinbtn:hover,.mbtn:hover,.tlsel:hover,.tlopt:hover,#go:hover,.tab:hover{
+  border-color:var(--mem-accent,#3d5680) !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.06)),
+             var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
+             0 0 0 1px var(--mem-accent,#3d5680),
+             0 6px 16px -6px rgba(0,0,0,.55);
+}
+#go,.mbtn,.skinbtn{padding:5px 14px}
+.tlopt{padding:4px 10px}
+.tlsel{padding:5px 10px}
+.skinrange{width:170px;accent-color:var(--mem-accent,#5b7aab);cursor:pointer}
+.bgsw{display:inline-flex;gap:5px;align-items:center}
+.bgchip{width:22px;height:22px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--mem-line,#2a3346);padding:0;
+  transition:transform .14s,border-color .14s}
+.bgchip:hover{transform:translateY(-2px);border-color:var(--mem-accent,#7cc4ff)}
+#tabs .tab{background:var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border-color:var(--mem-line,#2a3346) !important;
+  color:var(--mem-dim,#8d9bb4) !important}
+#tabs .tab.on{background:var(--mem-accent,#2a3a55) !important;
+  color:#fff !important;border-color:var(--mem-accent,#3d5680) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 0 14px -5px var(--mem-accent,#3d5680)}
+.tlsel,.mbtn{background:var(--btn-bg,#1a2029) !important;
+  color:var(--mem-text,#c9d3e6) !important;
+  border-color:var(--mem-line,#2a3346) !important}
+.mbtn:hover,.tlsel:hover{border-color:var(--mem-accent,#3d5680) !important}
+.tlopt{background:var(--btn-bg,#1a2029) !important;
+  color:var(--mem-dim,#8d9bb4) !important;
+  border-color:var(--mem-line,#2a3346) !important}
+.tlopt.on{background:var(--mem-accent,#22304a) !important;
+  color:#fff !important;border-color:var(--mem-accent,#3d5680) !important}
+#q,#nptitle,#edti,#edct,#edkw,#edpj,#edcx{background:var(--mem-card,#12161d) !important;
+  color:var(--mem-text,#dfe6f2) !important;
+  border-color:var(--mem-line,#2a3346) !important}
+.verbar{display:flex;align-items:center;gap:9px;margin:0 0 8px;
+  font-size:12px;color:var(--mem-dim,#8d9bb4)}
+.verbar #verTxt b{font-weight:600}
+.verbar #verTxt .up{color:#7cc4ff}
+.verbar #verTxt .stale{color:#e8b464}
+.skinbar{display:flex;align-items:center;gap:8px;margin:0 0 14px;
+  font-size:12px;color:var(--mem-dim,#8d9bb4)}
+.skinbar select{background:var(--btn-bg,var(--mem-card,#1a2029));color:var(--mem-text,#c9d3e6);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border:1px solid var(--mem-line,#2a3346);border-radius:8px;padding:5px 10px;font-size:12px}
+.skinbar input[type=color]{width:28px;height:26px;padding:0;border:1px solid var(--mem-line,#2a3346);
+  border-radius:8px;background:none;cursor:pointer}
+.skin-lb{color:var(--mem-dim,#8d9bb4)}
+/* 这几处原来写死浅色，浅色主题下等于白字压白底 */
+.ph,.ph .muted{color:var(--mem-text,#c9d3e6) !important}
+.ph .muted{color:var(--mem-dim,#8d9bb4) !important}
+.muted{color:var(--mem-dim,#8d9bb4) !important}
+.pttl{color:var(--mem-text,#dce9fb) !important}
+.pleft,.ptop .muted{color:var(--mem-dim,#8d9bb4) !important}
+.tlh,.tlh .muted{color:var(--mem-text,#c9d3e6) !important}
+.tlitem{color:var(--mem-text,#dce9fb) !important}
+.tlv{color:var(--mem-dim,#7f96c0) !important}
+.tlv b,.tlc b{font-weight:400;opacity:.72;margin-left:3px}
+.cell{background:var(--mem-card,#171c25) !important;
+  border-color:var(--mem-line,#232a38) !important}
+.cell b{color:var(--mem-text,#e6edf8) !important}
+.cell span i{font-style:normal;opacity:.66;margin-left:3px}
 </style></head><body>
 <div id="bgfix"></div>
 <h1>🧠 记忆中心</h1>
-<div id="stats" class="grid"></div>
-<div id="plans"></div>
-<div id="proj"><div class="muted">加载中…</div></div>
-<div class="sep"></div>
-<div class="row"><input id="q" placeholder="搜记忆…（回车）" autocomplete="off"><button id="go">搜</button><button id="tlbtn">时间轴</button><button id="addbtn">＋新增</button><button id="cmpbtn" title="压缩当前活跃会话的上下文（走 /compact，较早的对话会折成摘要）">🚽 压缩</button></div>
-<div class="srow"><label><input type="checkbox" id="convchk" style="margin-right:6px;vertical-align:-1px">也搜历史对话原文</label><label style="margin-left:14px"><input type="checkbox" id="qarch" style="margin-right:6px;vertical-align:-1px">含已归档</label><span class="muted" id="convstat"></span></div>
-<div id="editor"></div>
-<div id="out"><div class="muted">上方输入关键词检索；不输入则看最近改动。</div></div>
+<!-- 🆕 2026-12-07：拆成 4 页。原来四块功能全堆一页，点开任何一块都要滚动，
+     还互相顶着（时间线在页面最底下、上面压着统计/方案/项目）。 -->
+<div id="tabs">
+  <span class="tab on" data-t="overview">📊 概览</span>
+  <span class="tab" data-t="projects">🗂 项目</span>
+  <span class="tab" data-t="library">📚 资料库</span>
+</div>
+
+<div class="page on" id="page-overview">
+  <div class="verbar" id="verbar">
+    <span class="skin-lb">dsh-memory</span>
+    <span id="verTxt">版本读取中…</span>
+    <button class="skinbtn" id="verCheck" title="去 GitHub 看发布版有没有新版">检查更新</button>
+  </div>
+  <div class="skinbar">
+    <span class="skin-lb">皮肤</span>
+    <select id="tltheme">
+      <option value="deep">深蓝</option>
+      <option value="warm">暖夜</option>
+      <option value="green">护眼绿</option>
+      <option value="light">浅色</option>
+    </select>
+    <input type="color" id="tlaccent" title="自定义主色">
+    <input type="file" id="bgfile" accept="image/*" style="display:none">
+    <button class="skinbtn" id="bgbtn" title="选一张图铺在整页底下">🖼 背景图</button>
+    <button class="skinbtn" id="bgclear" title="去掉背景图">清空</button>
+    <span class="bgsw" id="bgsw"></span>
+    <span class="skin-lb" style="margin-left:8px">按钮透明</span>
+    <input type="range" id="btnop" min="20" max="100" step="5" value="70" class="skinrange">
+    <span class="skin-lb" style="margin-left:8px">面板透明</span>
+    <input type="range" id="panelop" min="20" max="100" step="10" value="70" class="skinrange">
+    <span class="skin-lb" style="margin-left:6px;opacity:.6">主色管轴线/节点/卡片边</span>
+  </div>
+  <div id="stats" class="grid"></div>
+  <div id="plans"></div>
+  <div id="recent"></div>
+</div>
+
+<div class="page" id="page-projects">
+  <div id="proj"><div class="muted">加载中…</div></div>
+</div>
+
+<!-- 📚 资料库 = 搜索 + 编年史。它们本来就是同一件事：找东西。
+     搜了看结果，没搜就按时间翻。 -->
+<div class="page" id="page-library">
+  <div class="row"><input id="q" placeholder="搜记忆…（回车）" autocomplete="off"><button id="go">搜</button><button id="addbtn">＋新增</button></div>
+  <div class="srow"><label><input type="checkbox" id="convchk" style="margin-right:6px;vertical-align:-1px">也搜历史对话原文</label><label style="margin-left:14px"><input type="checkbox" id="qarch" style="margin-right:6px;vertical-align:-1px">含已归档</label><span class="muted" id="convstat"></span></div>
+  <div id="editor"></div>
+  <div id="out"><div class="muted">上方输入关键词检索；不输入则按时间翻。</div></div>
+  <!-- 点编年史里的项目名 → 这一天这个项目的全部条目铺在这里（bamShow 写进来） -->
+  <div id="bamdetail"></div>
+</div>
 <script>
 // ========== 分类中文名（全界面唯一的映射表）==========
 // 为什么要有：界面上不摆生英文（`detail/lesson` 这种看着累），
@@ -314,87 +547,794 @@ throw e})}
 function renderStats(d){var g=$("#stats"),h="";
 var order=["core","project","branch","detail"];
 for(var i=0;i<order.length;i++){var k=order[i];
-h+='<div class="cell"><b>'+(d.counts[k]||0)+'</b><span>'+esc(k)+'</span></div>'}
+h+='<div class="cell"><b>'+(d.counts[k]||0)+'</b><span>'+esc(k)+(cnOf(k)?' <i>'+cnOf(k)+'</i>':'')+'</span></div>'}
 h+='<div class="cell"><b>'+d.projects+'</b><span>项目</span></div>';
 h+='<div class="cell"><b>'+d.total+'</b><span>合计</span></div>';
 g.innerHTML=h}
 // 时间轴：按天把新增和改动铺开，看得出"哪一批是同一阶段的产物"
-var TL={days:30,layers:'',only:''};
+// 🆕 2026-12-07：加「按项目筛 + 全部时间」—— 用户要看的是「这个项目怎么一步步变成现在」，
+//    而不是「最近 30 天全库都动了什么」。默认全时间，因为 10 月的立项在 30 天窗口外。
+var TL={days:30,layers:'',only:'',project:'',all:true,projects:null,sort:'created',month:''};
+
+// ── 编年史皮肤（2026-12-07）────────────────────────────────────────
+// 需求：可以自己换皮肤的那种能做吗？还有自己调色。颜色太暗了，长期看受不了
+// 做法：全部颜色走 CSS 变量，预设四套 + 一个取色器自定义主色，存在 localStorage。
+// 界面上出现的英文层/分类名，统一补中文（用户 2026-12-07：
+// 「里边用英文的，同时也要标一下中文。我指的不是记忆内的，是记忆系统内的」）
+var MEM_CN = {
+  core:'核心', project:'项目', branch:'分支', detail:'细节',
+  lesson:'教训', fact:'事实', topic:'专题', impl:'实现',
+  procedure:'规程', reference:'参考', plan:'方案',
+  decision:'决策', ops:'现状', todo:'待办', quote:'金句',
+  identity:'身份', preference:'偏好', principle:'原则', rule:'禁令',
+  overview:'概览', structure:'结构', features:'功能', history:'年表'
+};
+function cnOf(k){ return MEM_CN[k] || '' }
+
+var MEM_THEMES = {
+  deep:  {cn:'深蓝',   veil:'rgba(8,10,16,.62)', pg:'#0f1116', fg:'#dfe6f2', bg:'#171d27', card:'#1e2632', hover:'#26303f', text:'#e0e9f8', dim:'#8d9bb4', line:'#2d3849', accent:'#5b7aab'},
+  warm:  {cn:'暖夜',   veil:'rgba(14,10,8,.62)', pg:'#191410', fg:'#efe4d4', bg:'#201a15', card:'#2b231b', hover:'#372d22', text:'#f5ead9', dim:'#b3a189', line:'#3e3226', accent:'#c08a4a'},
+  green: {cn:'护眼绿', veil:'rgba(8,14,10,.62)', pg:'#111814', fg:'#d6e8dc', bg:'#151d18', card:'#1d2820', hover:'#26332a', text:'#dcefe2', dim:'#89a894', line:'#2b3a30', accent:'#4f9e74'},
+  light: {cn:'浅色',   veil:'rgba(245,242,236,.86)', pg:'#ece8df', fg:'#2b2924', bg:'#f5f2ec', card:'#ffffff', hover:'#efeade', text:'#2b2924', dim:'#6d6759', line:'#ded7c9', accent:'#3b6fd4'}
+};
+// 按钮底色 = 当前主题的卡片色 × 用户调的透明度（0~100）
+function memApplyBtnAlpha(a){
+  var k = 'deep';
+  try { k = localStorage.getItem('dsh_mem_theme') || 'deep' } catch(e) {}
+  var t = MEM_THEMES[k] || MEM_THEMES.deep;
+  var hex = (t.card || '#1e2632').replace('#','');
+  if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+  var r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+  var al = (a === undefined ? 70 : a) / 100;
+  document.documentElement.style.setProperty(
+    '--btn-bg', 'rgba(' + r + ',' + g + ',' + b + ',' + al.toFixed(2) + ')');
+}
+
+// 面板（卡片 + 背景图遮罩）的不透明度：滑块 20~100，默认 70。
+// 之前卡片写死实色 #1e2632，背景图一点都透不出来 —— 用户 2026-12-07：
+// 「背景有点太不透明了吧？还有就是那个，为什么要有这么厚的背景？」
+// ⇒ 卡片和遮罩都跟着这个滑块走；遮罩比卡片再轻一档，亮背景上的正文才不糊。
+function memApplyPanelAlpha(a){
+  var k = 'deep';
+  try { k = localStorage.getItem('dsh_mem_theme') || 'deep' } catch(e) {}
+  var t = MEM_THEMES[k] || MEM_THEMES.deep;
+  var v = Number(a);
+  if (!(v >= 0 && v <= 100)) v = 70;
+  var al = v / 100;
+  function rgb3(s, fb){
+    var m = /(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/.exec(String(s || ''));
+    return m ? (m[1] + ',' + m[2] + ',' + m[3]) : fb;
+  }
+  var hex = String(t.card || '#1e2632').replace('#','');
+  if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+  var rgb = parseInt(hex.slice(0,2),16) + ',' + parseInt(hex.slice(2,4),16) + ',' + parseInt(hex.slice(4,6),16);
+  var r = document.documentElement.style;
+  r.setProperty('--mem-card', 'rgba(' + rgb + ',' + al.toFixed(2) + ')');
+  // 区域底板（编年史那一整块、输入框等）：比卡片再淡一档。两层同色叠起来会发黑，
+  // 分开调才能「卡片看得清、底板透得过」（需求（2026-12-07）：全部时间底下那个我想要让那个透）
+  r.setProperty('--mem-plate', 'rgba(' + rgb + ',' + (al * 0.40).toFixed(2) + ')');
+  r.setProperty('--mem-veil', 'rgba(' + rgb3(t.veil, '8,10,16') + ',' + (al * 0.75).toFixed(2) + ')');
+}
+
+function memApplyTheme(key, accent){
+  var t = MEM_THEMES[key] || MEM_THEMES.deep;
+  var r = document.documentElement.style;
+  r.setProperty('--mem-bg', t.bg);
+  r.setProperty('--mem-card', t.card);
+  r.setProperty('--mem-hover', t.hover);
+  r.setProperty('--mem-text', t.text);
+  r.setProperty('--mem-dim', t.dim);
+  r.setProperty('--mem-line', t.line);
+  r.setProperty('--mem-accent', accent || t.accent);
+  // 整页底色 / 正文色：换肤要连外边一起换，不能只换编年史那一块
+  r.setProperty('--mem-pg', t.pg || t.bg);
+  r.setProperty('--mem-fg', t.fg || t.text);
+  // 背景图的遮罩：深色主题压暗、浅色主题提亮，否则正文和背景糊在一起
+  r.setProperty('--mem-veil', t.veil || 'rgba(10,12,18,.52)');
+  var ba = 70; try { ba = Number(localStorage.getItem('dsh_mem_btnop')) || 70 } catch(e) {}
+  memApplyBtnAlpha(ba);
+  // 卡片本色和遮罩也按主题重算（换主题 = 换卡片底色），否则浅色主题还压着深色遮罩
+  var pa = 70;
+  try { var raw = localStorage.getItem('dsh_mem_panelop'); if (raw !== null && raw !== '') pa = Number(raw) } catch(e) {}
+  if (!(pa >= 0 && pa <= 100)) pa = 70;
+  memApplyPanelAlpha(pa);
+}
+(function(){
+  try {
+    var k = localStorage.getItem('dsh_mem_theme') || 'deep';
+    var a = localStorage.getItem('dsh_mem_accent') || '';
+    memApplyTheme(k, a);
+  } catch(e) {}
+})();
 // ========== 分区 4/8：时间线 ==========
 // 一条记忆被改过几次、每次改了啥，能还原某一版。
 function tlFetch(){
-var q="/dsh-memory/timeline?days="+TL.days;
+// 项目下拉的数据源：复用 /projects 的返回，只取名字（它已经有 PROJNAMES，但可能还没加载）
+if(TL.projects===null){
+  get("/dsh-memory/projects").then(function(d){
+    TL.projects=((d&&d.projects)||[]).map(function(p){return p.name}).filter(Boolean);
+    tlFetch();
+  }).catch(function(){TL.projects=[];tlFetch()});
+  return}
+var days=TL.all?3650:TL.days;
+var q="/dsh-memory/timeline?days="+days+"&sort="+TL.sort;
 if(TL.layers)q+="&layers="+encodeURIComponent(TL.layers);
 if(TL.only)q+="&only="+TL.only;
+if(TL.project)q+="&project="+encodeURIComponent(TL.project);
 $("#out").innerHTML='<div class="muted">正在读时间轴…</div>';
 get(q,30000).then(renderTimeline).catch(function(e){
 $("#out").innerHTML='<div class="err">时间轴读取失败：'+esc(e.message)+'</div>'});
 }
 function renderTimeline(d){
+try {
 var opts=[['','全部'],['core','core'],['project','project'],['branch','branch'],['detail','detail']];
 var h='<div class="tlbar">';
+// 🆕 项目下拉：选一个项目 = 只看它的变迁
+h+='<select id="tlproj" class="tlsel" title="只看某一个项目的历史"><option value="">全部项目</option>';
+(TL.projects||[]).forEach(function(n){
+h+='<option value="'+esc(n)+'"'+(TL.project===n?' selected':'')+'>'+esc(n)+'</option>'});
+h+='</select>';
+// 🆕 时间范围：默认全部，30 天窗口看不到几个月前的立项
+// 🆕 月份筛选：全部时间铺开有两万多像素，给一个直接跳月/跳段的入口
+var ms=[];d.groups.forEach(function(g){var m=g.date.slice(0,7);if(ms.indexOf(m)<0)ms.push(m)});
+h+='<select id="tlmonth" class="tlsel" title="只看某一个月"><option value="">全部月份</option>';
+ms.forEach(function(m){h+='<option value="'+esc(m)+'"'+(TL.month===m?' selected':'')+'>'+esc(m)+'</option>'});
+h+='</select>';
+h+='<span class="tlopt'+(TL.all?' on':'')+'" data-r="1">全部时间</span>';
+h+='<span class="tlopt'+(TL.all?'':' on')+'" data-r="0">最近30天</span>';
+h+='<span class="tlopt'+(TL.sort==='created'?' on':'')+'" data-s="created" title="按「这条记忆是什么时候写下/改的」排">按记录时间</span>';
+h+='<span class="tlopt'+(TL.sort==='happened'?' on':'')+'" data-s="happened" title="按「这件事本身发生在什么时候」排（看项目历史用）">按事件时间</span>';
+h+='<span class="tlsep">|</span>';
 opts.forEach(function(o){
 h+='<span class="tlopt'+(TL.layers===o[0]?' on':'')+'" data-l="'+o[0]+'">'+o[1]+'</span>'});
 h+='<span class="tlsep">|</span>';
 h+='<span class="tlopt'+(TL.only==='edit'?' on':'')+'" data-o="1">只看改动</span>';
+h+='<span class="tlsep">|</span>';
+h+='<span class="tlopt" data-x="1" title="收起来，回到原来的视图">✕ 收起</span>';
 h+='</div>';
-h+='<div class="tlh">最近 '+d.days+' 天 · '+d.total+' 条'+(TL.only==='edit'?'改动':'')+'</div>';
+h+='<div class="tlh">'+(TL.all?'全部时间':('最近 '+d.days+' 天'))+
+  (TL.project?(' · '+esc(TL.project)):'')+
+  ' · '+d.total+' 条'+(TL.only==='edit'?'改动':'')+'</div>';
 if(!d.total){$("#out").innerHTML=h+'<div class="muted">这段时间没有记录</div>';bindTlBar();return}
-d.groups.forEach(function(g){
-h+='<div class="tlday"><div class="tldate">'+esc(g.date)+' <span class="muted">· '+g.items.length+' 条</span></div>';
-g.items.slice(0,25).forEach(function(it){
-h+='<div class="tlitem">';
-if(it.kind==='edit')h+='<span class="tlk">改</span>';
-h+='<span class="tlv">'+esc(it.layer)+'</span>'+esc(it.title||it.snippet||'(无标题)');
-if(it.project)h+=' <span class="muted">· '+esc(it.project)+'</span>';
-h+='</div>'});
-if(g.items.length>25)h+='<div class="muted" style="font-size:11.5px">…还有 '+(g.items.length-25)+' 条</div>';
-h+='</div>'});
-$("#out").innerHTML=h;
+// ── 编年史 = 一条横轴，一天一节，节上分叉出当天动过的项目 ────────────────
+// 需求（2026-12-07）：给全部信息；不用固定段，这一段信息多那就长，信息少那就短。
+// ⇒ 段宽 ∝ 那天条数；每个项目下面把那天**全部**条目的标题都列出来，容器高度跟着算。
+function dayNum(s){ return Math.floor(new Date(s+'T00:00:00').getTime()/86400000) }
+var ROWH = 15;                       // 每条标题占多高
+var PERCHAR = 7.0;                   // 每个字大约多宽（10.5px 字）
+var dns = d.groups.map(function(g){ return dayNum(g.date) });
+var dmin = Math.min.apply(null, dns), dmax = Math.max.apply(null, dns);
+
+// ① 先把每天的分叉算好
+// 需求（2026-12-07）：没必要上下动，只需要宽度随着那个加——
+// ⇒ 高度固定，一个项目占一行，条目横向排开；条目多那一段就宽，不多就窄。
+var ITEMW = 340, PROJN = 108, ROWH = 182;
+var segs = [], totalW = 0;
+var groups = d.groups.slice().reverse();   // 左早右新
+if (TL.month) groups = groups.filter(function(g){ return g.date.slice(0,7) === TL.month });
+
+groups.forEach(function(g){
+  var byp = {}, lists = {};
+  g.items.forEach(function(it){
+    var p = it.project || '全局';
+    byp[p] = (byp[p] || 0) + 1;
+    (lists[p] = lists[p] || []).push(it);
+  });
+  var ps = Object.keys(byp).sort(function(a,b){ return byp[b]-byp[a] });
+  Object.keys(lists).forEach(function(p){
+    lists[p].sort(function(a,b){
+      return String(b.title||'').length - String(a.title||'').length;
+    });
+  });
+  // 段宽 = 最宽那一行（项目名 + 该项目的全部条目横排）
+  // 段宽 = 那天所有项目区块并排的总宽（每个区块 = 卡片数 × 卡片宽）
+  var w = 40;
+  ps.forEach(function(p){
+    w += Math.ceil((lists[p]||[]).length / 2) * (ITEMW + 7) + 26;
+  });
+  // 需求（2026-12-07）：高度有点超标，上下两排都塞不好塞的话，就只塞上面那一排
+  var up = ps, dw = [];
+  segs.push({g:g, byp:byp, lists:lists, up:up, dn:dw, w:w});
+  segs[segs.length-1].x = 90 + totalW;
+  totalW += w;
+});
+
+// ② 高度固定：上下一半各最多放几行，多的用横向滚；不靠增高来塞内容
+// 主轴挪到**顶部**，卡片往下排 —— 高度自然被内容撑开，不会再被容器上边界切掉。
+var H = 0;                                        // 0 = 不写死高度，交给内容
+
+h += '<div class="bamtl"><div class="bamtl-inner" style="width:' + (totalW + 220) + 'px' +
+     (H ? ';height:' + H + 'px' : '') + '">';
+h += '<div class="bampole"></div>';
+segs.forEach(function(s){
+  var g = s.g;
+  h += '<div class="bamknot" style="left:' + s.x + 'px" title="' + esc(g.date) + ' · ' + g.items.length + ' 条"></div>';
+  h += '<div class="bamdate" style="left:' + s.x + 'px">' + esc(g.date.slice(5)) +
+       '<em>' + g.items.length + ' 条</em></div>';
+
+  function projBlock(p){
+    var its = s.lists[p] || [];
+    var cells = its.map(function(it){
+      var t = it.title || it.snippet || '(无标题)';
+      var sn = it.snippet || '';
+      if (sn === t) sn = '';
+      var when = '';
+      if (it.created_at) {
+        var dt2 = new Date(it.created_at);
+        when = (dt2.getMonth()+1) + '/' + dt2.getDate() + ' ' +
+               String(dt2.getHours()).padStart(2,'0') + ':' + String(dt2.getMinutes()).padStart(2,'0');
+      }
+      var catHue = {lesson:205, fact:150, topic:34, impl:280,
+                    procedure:12, reference:110, plan:190,
+                    decision:48, ops:196, todo:8, quote:300}[it.category];
+      if (catHue === undefined) catHue = 210;
+      return '<span class="bambd" data-id="' + esc(it.id) + '" data-level="' + esc(it.layer) + '" title="' + esc(t) + '">' +
+               '<span class="bd-top">' +
+                 (it.kind === 'edit' ? '<i class="bdk">改</i>' : '<i class="bdk new">新</i>') +
+                 '<i class="bdv">' + esc(it.layer) + (cnOf(it.layer) ? '<b>' + cnOf(it.layer) + '</b>' : '') + '</i>' +
+                 (it.category ? '<i class="bdc" style="--h:' + catHue + '">' + esc(it.category) +
+                   (cnOf(it.category) ? '<b>' + cnOf(it.category) + '</b>' : '') + '</i>' : '') +
+               '</span>' +
+               '<span class="bd-t">' + esc(t) + '</span>' +
+               (sn ? '<span class="bd-s">' + esc(sn) + '</span>' : '') +
+               '<span class="bd-m">' + esc(p) + ' · ' + when + '</span>' +
+             '</span>';
+    }).join('');
+    return '<div class="bamproj">' +
+             '<div class="bamprojn" data-day="' + esc(g.date) + '" data-proj="' + esc(p) + '">' +
+               esc(p) + '<i>' + s.byp[p] + '</i></div>' +
+             '<div class="bamcells">' + cells + '</div>' +
+           '</div>';
+  }
+  h += '<div class="bamseg" style="left:' + (s.x + 14) + 'px;width:' + (s.w - 20) + 'px">' +
+       s.up.map(projBlock).join('') + '</div>';
+});
+
+$("#out").innerHTML = h;
 bindTlBar();
+
+// 点任意一条标题 → 直接开编辑器；点项目名 → 下面铺开那天那项目的全部条目
+var bds = document.querySelectorAll("#out .bambd[data-id]");
+for (var bi = 0; bi < bds.length; bi++) { (function(el){
+  el.onclick = function(e){
+    e.stopPropagation();
+    openEditor({ id: el.getAttribute("data-id"), level: el.getAttribute("data-level") });
+  };
+})(bds[bi]) }
+
+var bps = document.querySelectorAll("#out .bamprojn[data-day]");
+for (var pi = 0; pi < bps.length; pi++) { (function(el){
+  el.onclick = function(e){
+    e.stopPropagation();
+    // data-day / data-proj 挂在 .bamprojn 自己身上（早先写成 parentNode，取到的是 .bamproj → null）
+    bamShow(el.getAttribute("data-day"), el.getAttribute("data-proj"));
+  };
+})(bps[pi]) }
+
+function bamShow(date, proj){
+  var g = null;
+  d.groups.forEach(function(x){ if (x.date === date) g = x });
+  if (!g) return;
+  var items = proj ? g.items.filter(function(it){ return (it.project||'全局') === proj }) : g.items.slice();
+  var box = $("#bamdetail");
+  var hh = '<div class="bamdh">' + esc(date) + ' · ' + esc(proj||'全部') + ' · ' + items.length + ' 条' +
+           '<button class="mbtn" id="bamclose" style="float:right">收起</button></div>';
+  items.forEach(function(it){
+    hh += '<div class="tlitem" data-id="' + esc(it.id) + '" data-level="' + esc(it.layer) + '" title="点一下打开编辑器">';
+    hh += '<span class="tlv">'+esc(it.layer)+(cnOf(it.layer)?' <b>'+cnOf(it.layer)+'</b>':'')+'</span>';
+    if (it.category) hh += '<span class="tlc">' + esc(it.category) + '</span>';
+    hh += esc(it.title || it.snippet || '(无标题)') + '</div>';
+  });
+  box.innerHTML = hh;
+  document.getElementById('bamclose').onclick = function(){ box.innerHTML = '' };
+  var els = box.querySelectorAll('.tlitem[data-id]');
+  for (var i = 0; i < els.length; i++) { (function(el){
+    el.onclick = function(){
+      openEditor({ id: el.getAttribute("data-id"), level: el.getAttribute("data-level") });
+    };
+  })(els[i]) }
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+} catch(e){
+  $("#out").innerHTML='<div class="err">编年史渲染出错：'+(e&&e.message||e)+'</div>';
+}
 }
 // 筛选条每次渲染后要重新绑（innerHTML 换过）
 function bindTlBar(){
 var bar=document.querySelector(".tlbar");if(!bar)return;
+// 项目下拉：换项目就重新拉
+var sel=bar.querySelector("#tlproj");
+if(sel)sel.onchange=function(){TL.project=sel.value;tlFetch()};
+var msel=bar.querySelector("#tlmonth");
+if(msel)msel.onchange=function(){TL.month=msel.value;tlFetch()};
+
 var els=bar.querySelectorAll(".tlopt");
 for(var i=0;i<els.length;i++){(function(el){
 el.onclick=function(){
-var l=el.getAttribute("data-l"),o=el.getAttribute("data-o");
-if(o)TL.only=(TL.only==='edit'?'':'edit');
+var l=el.getAttribute("data-l"),o=el.getAttribute("data-o"),r=el.getAttribute("data-r"),sv=el.getAttribute("data-s");
+if(el.getAttribute("data-x")){ tlClose(); return }
+if(sv!==null&&sv!=='')TL.sort=sv;
+else if(r!==null&&r!=='')TL.all=(r==='1');
+else if(o)TL.only=(TL.only==='edit'?'':'edit');
 else TL.layers=l||'';
 tlFetch()}
 })(els[i])}
 }
-var tlbtn=$("#tlbtn");
-if(tlbtn)tlbtn.onclick=tlFetch;
-function load(){get("/dsh-memory/stats").then(renderStats).catch(function(e){
+// 🆕 2026-12-07：「时间轴」做成开关。原来点开就往 #out 里灌一大堆，
+//    而 #out 在页面最下面、上面还压着统计/方案/项目三块 —— 点开之后回不去，
+//    只能滚回顶再找。现在：再点一次收起，并且打开时自动滚到时间线。
+// 🆕 2026-12-07：4 个标签页。原来四块功能全堆一页，点开任何一块都要滚，
+//    还互相顶着（时间线在页面最底下、上面压着统计/方案/项目）。
+//    用户原话：「不是同一个功能，而每一个功能都很有必要、而且会占很大一块的时候，
+//    其实可以分成多页」——判据就是**一眼看不完、要滚动**。
+var CUR_TAB='overview';
+function showTab(t){
+  CUR_TAB=t;
+  var tabs=document.querySelectorAll("#tabs .tab");
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.toggle("on", tabs[i].getAttribute("data-t")===t);
+  var pages=document.querySelectorAll(".page");
+  for(var j=0;j<pages.length;j++)pages[j].classList.toggle("on", pages[j].id==="page-"+t);
+  // 切到资料库就拉时间线（搜索结果是覆盖在它上面的，随时能退回按时间翻）
+  if(t==="library") tlFetch();
+  try{ window.scrollTo({top:0,behavior:"smooth"}) }catch(e){ window.scrollTo(0,0) }
+}
+(function bindTabs(){
+  var tabs=document.querySelectorAll("#tabs .tab");
+  for(var i=0;i<tabs.length;i++){(function(el){
+    el.onclick=function(){ showTab(el.getAttribute("data-t")) };
+  })(tabs[i])}
+})();
+// 搜索前先回到资料库页（现在搜索和时间线是同一页，这个函数留着只为兼容调用）
+function tlClose(){ showTab("library") }
+// 皮肤控件在概览页：换肤 / 调主色，存 localStorage
+function bindSkin(){
+  var th = document.getElementById('tltheme');
+  var ac = document.getElementById('tlaccent');
+  if (th) {
+    try { th.value = localStorage.getItem('dsh_mem_theme') || 'deep' } catch(e) {}
+    th.onchange = function(){
+      try { localStorage.setItem('dsh_mem_theme', th.value) } catch(e) {}
+      var a = null; try { a = localStorage.getItem('dsh_mem_accent') } catch(e) {}
+      memApplyTheme(th.value, a || '');
+      // 背景图的遮罩色是主题变量，换皮肤得重铺一次，否则图还压着旧主题的遮罩
+      try {
+        var bg = localStorage.getItem('dsh_mem_bg');
+        if (bg) memApplyBg(bg);
+      } catch(e) {}
+    };
+  }
+  if (ac) {
+    try {
+      var sa = localStorage.getItem('dsh_mem_accent');
+      var kk = localStorage.getItem('dsh_mem_theme') || 'deep';
+      ac.value = sa || (MEM_THEMES[kk] && MEM_THEMES[kk].accent) || '#5b7aab';
+    } catch(e) {}
+    ac.oninput = function(){
+      document.documentElement.style.setProperty('--mem-accent', ac.value);
+      try { localStorage.setItem('dsh_mem_accent', ac.value) } catch(e) {}
+    };
+  }
+}
+
+// 预置背景（2026-12-07）：需求：不要去网上扒，你自己随便做一点，可以做些渐变的。
+// 全部用 canvas 现画：一层主渐变 + 几团柔光斑 + 一层细噪点，画完转 JPEG。
+
+/* 这张位置留给「用户自己放的背景图」：把图片存进 localStorage 的 dsh_mem_bg
+   即可生效（面板上的「背景图」按钮就是干这个的）。本机用过的那张私有素材
+   没有进仓库，源码里不留 base64，谁要自己的图就用那个按钮选一张。 */
+
+var MEM_BG_KINDS = [
+  {k:'nebula', cn:'星云', c1:'#0d1424', c2:'#1a1030', c3:'#3b2550', spot:'#5a3a7a'},
+  {k:'aurora', cn:'极光', c1:'#07211f', c2:'#0f3240', c3:'#173a58', spot:'#2a7a7a'},
+  {k:'warm',   cn:'暖阳', c1:'#2a120c', c2:'#4a1f12', c3:'#6e3118', spot:'#b0622a'},
+  {k:'ocean',  cn:'深海', c1:'#06121f', c2:'#0a2035', c3:'#0f3350', spot:'#1a6a8a'},
+  {k:'sakura', cn:'樱夜', c1:'#1c0a14', c2:'#2e1222', c3:'#451a30', spot:'#8a3a62'},
+  {k:'ink',    cn:'墨金', c1:'#08080b', c2:'#0f0f14', c3:'#16161e', spot:'#6a5a2a'}
+];
+function memGenBg(spec){
+  var W = 1200, H = 800;
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, spec.c1); gr.addColorStop(0.55, spec.c2); gr.addColorStop(1, spec.c3);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // 三五团柔光，位置固定（避免每次刷新画面不一样）
+  var seeds = [[0.22,0.28,260],[0.74,0.62,320],[0.52,0.14,200],[0.86,0.2,180],[0.14,0.78,220]];
+  seeds.forEach(function(sp){
+    var cx = sp[0]*W, cy = sp[1]*H, r = sp[2];
+    var rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    rg.addColorStop(0, spec.spot + '55');
+    rg.addColorStop(1, spec.spot + '00');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  });
+  // 细噪点，压掉渐变的塑料感
+  for (var i = 0; i < 900; i++) {
+    g.fillStyle = 'rgba(255,255,255,' + (Math.random()*0.035) + ')';
+    g.fillRect(Math.random()*W, Math.random()*H, 1.5, 1.5);
+  }
+  return cv.toDataURL('image/jpeg', 0.86);
+}
+
+// 背景图：选一张铺整页（缩到 1920 宽再存，localStorage 只有 5MB）
+function memApplyBg(url){
+  var img = document.getElementById('mem-bg-layer');
+  var veil = document.getElementById('mem-bg-veil');
+  if (!img) {
+    img = document.createElement('img');
+    img.id = 'mem-bg-layer';
+    document.body.insertBefore(img, document.body.firstChild);
+  }
+  if (!veil) {
+    veil = document.createElement('div');
+    veil.id = 'mem-bg-veil';
+    document.body.insertBefore(veil, document.body.firstChild);
+  }
+  if (!url) {
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    veil.style.display = 'none';
+    document.body.removeAttribute('data-hasbg');
+    return;
+  }
+  img.src = url;
+  img.style.display = 'block';
+  veil.style.display = 'block';
+  document.body.setAttribute('data-hasbg', '1');
+}
+function memBindBg(){
+  var f = document.getElementById('bgfile');
+  var btn = document.getElementById('bgbtn');
+  var clr = document.getElementById('bgclear');
+  if (btn && f) btn.onclick = function(){ f.click() };
+  if (f) f.onchange = function(){
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var sc = Math.min(1, 1920 / im.width);
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(im.width * sc);
+        cv.height = Math.round(im.height * sc);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        var data = cv.toDataURL('image/jpeg', 0.82);
+        try { localStorage.setItem('dsh_mem_bg', data) }
+        catch(e) { alert('这张图太大，存不进浏览器（换个小的或清晰度低点的）'); return }
+        memApplyBg(data);
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+    this.value = '';
+  };
+  if (clr) clr.onclick = function(){
+    try { localStorage.removeItem('dsh_mem_bg') } catch(e) {}
+    memApplyBg('');
+  };
+  // 预置色块
+  var sw = document.getElementById('bgsw');
+  if (sw) {
+    sw.innerHTML = '';
+    MEM_BG_KINDS.forEach(function(sp){
+      var b = document.createElement('button');
+      b.className = 'bgchip';
+      b.title = sp.cn;
+      b.style.background = 'linear-gradient(140deg,' + sp.c1 + ',' + sp.c3 + ')';
+      b.onclick = function(){
+        var url = memGenBg(sp);
+        try { localStorage.setItem('dsh_mem_bg', url) } catch(e) {}
+        memApplyBg(url);
+      };
+      sw.appendChild(b);
+    });
+  }
+  try {
+    var saved = localStorage.getItem('dsh_mem_bg');
+    if (saved) memApplyBg(saved);
+  } catch(e) {}
+}
+
+function memBindBtnOp(){
+  var r = document.getElementById('btnop');
+  if (!r) return;
+  try { var v = localStorage.getItem('dsh_mem_btnop'); if (v !== null) r.value = v } catch(e) {}
+  var fn = function(){
+    memApplyBtnAlpha(Number(r.value));
+    try { localStorage.setItem('dsh_mem_btnop', r.value) } catch(e) {}
+  };
+  r.oninput = fn;
+  fn();
+}
+
+// 面板透明：一个滑块同时管卡片底色和背景图遮罩
+function memBindPanelOp(){
+  var r = document.getElementById('panelop');
+  if (!r) return;
+  try { var v = localStorage.getItem('dsh_mem_panelop'); if (v !== null) r.value = v } catch(e) {}
+  var fn = function(){
+    memApplyPanelAlpha(Number(r.value));
+    try { localStorage.setItem('dsh_mem_panelop', r.value) } catch(e) {}
+  };
+  r.oninput = fn;
+  fn();
+}
+
+// ── 版本与检查更新（2026-12-07）────────────────────────────────────────
+// 这里的「更新」只指一件事：**发布版有没有比手上新的**。
+// 顺手把「改了代码没重启」也标出来，因为那个坑踩过太多次。
+function memShowVersion(){
+  var el = document.getElementById('verTxt');
+  if (!el) return;
+  get('/dsh-memory/version').then(function(v){
+    var s = 'v' + (v.version || '?');
+    if (v.mtime) {
+      var t = new Date(v.mtime);
+      s += ' · 代码 ' + (t.getMonth()+1) + '/' + t.getDate() + ' ' +
+           String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+    }
+    if (v.stale) s += ' <b class="stale">⚠️ 改过没重启</b>';
+    if (v.pubVersion && v.pubVersion !== v.version)
+      s += ' <b>· 本地发布版 ' + esc(v.pubVersion) + '</b>';
+    el.innerHTML = s;
+  }).catch(function(){ el.textContent = 'v? （版本接口还没生效，重启后可用）' });
+}
+function memBindVersion(){
+  var btn = document.getElementById('verCheck');
+  if (!btn) return;
+  btn.onclick = function(){
+    var el = document.getElementById('verTxt');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = '查…';
+    get('/dsh-memory/update-check', 15000).then(function(r){
+      btn.disabled = false; btn.textContent = '检查更新';
+      if (r.error) { el.innerHTML = '连不上 GitHub：' + esc(r.error); return }
+      if (r.newer) {
+        el.innerHTML = '<b class="up">🎉 有新版 ' + esc(r.latest) + '</b>' +
+          '（手上 ' + esc(r.local) + '）';
+      } else {
+        el.innerHTML = 'v' + esc(r.local) + ' 已是最新' +
+          (r.latest ? '（远端 ' + esc(r.latest) + '）' : '');
+      }
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = '检查更新';
+      el.innerHTML = '检查失败：' + esc(e.message);
+    });
+  };
+  memShowVersion();
+}
+
+function load(){bindSkin();memBindBg();memBindBtnOp();memBindPanelOp();memBindVersion();get("/dsh-memory/stats").then(renderStats).catch(function(e){
 $("#stats").innerHTML='<div class="err">统计失败：'+esc(e.message)+'</div>'});
-get("/dsh-memory/plans").then(renderPlans).catch(function(){})}
+loadPlans();
+// 🆕 2026-12-07：概览太空旷，补一块「最近更新」——一眼看到"上次动过什么"
+get("/dsh-memory/recent?n=8").then(renderRecent).catch(function(){})}
+function renderRecent(d){
+var box=$("#recent");if(!box)return;
+var hits=(d&&(d.hits||d.items))||[];
+if(!hits.length){box.innerHTML='';return}
+var h='<div class="ph">🕘 最近更新 <span class="muted" style="font-weight:400">· '+hits.length+' 条</span></div>';
+hits.forEach(function(x){
+var t=(x.title||x.content||'(无标题)');
+if(t.length>60)t=t.slice(0,60)+'…';
+var when='';
+if(x.at||x.updated_at){var dt=new Date(x.at||x.updated_at);
+  when=dt.getMonth()+1+'/'+dt.getDate()+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0')}
+h+='<div class="planrow" data-id="'+esc(x.id)+'" data-level="'+esc(x.level||'')+'" title="点一下打开编辑器，可直接改"><div class="ptop">'+
+  '<span class="tlv">'+esc(x.level||'')+(cnOf(x.level)?' <b>'+cnOf(x.level)+'</b>':'')+'</span>'+
+  (x.category?'<span class="tlc">'+esc(x.category)+(cnOf(x.category)?' <b>'+cnOf(x.category)+'</b>':'')+'</span>':'')+
+  '<span class="pttl">'+esc(t)+'</span>'+
+  '<span class="muted" style="font-size:11px;white-space:nowrap">'+esc(when)+'</span></div>'+
+  (x.project?'<div class="pleft muted">'+esc(x.project)+'</div>':'')+'</div>'});
+box.innerHTML=h;
+// 点一条直接打开编辑器改（原来点一下是去搜它，多绕一步）
+var rows=box.querySelectorAll(".planrow");
+for(var i=0;i<rows.length;i++){(function(el){
+el.style.cursor="pointer";
+el.onclick=function(){
+  openEditor({ id: el.getAttribute("data-id"), level: el.getAttribute("data-level") })
+}
+})(rows[i])}
+}
 // 方案进度：只列没做完的，一眼看到卡在哪
 // ========== 分区 5/8：方案与任务清单 ==========
 // 勾选进度、收档。
+
+// ── 2026-12-07：方案的「读正文 / 解析清单 / 写回」全放前端 ──────────────────
+// 为什么绕开 /dsh-memory/plans/action：panel.html 每次请求都重新读盘，改完刷新
+// 就生效；而 index.js 里新加的接口要重启才加载。所以勾选和新建全走**旧进程里
+// 早就有**的三个接口：
+//     GET  /dsh-memory/entry?id=&level=   → 拿一条的全文（content）
+//     POST /dsh-memory/item/update        → 部分更新，只传 content 不动别的字段
+//     POST /dsh-memory/item/add           → 建一条（level=branch, category=plan）
+// 好处：重启前后行为完全一样，不用记「现在能点不能点」。
+// ⚠️ planParse / planSetDone 的正则必须和后端 index.js 的 planAllItems /
+//    planToggle 一致 —— 改一边就得同步改另一边，否则面板上勾了、工具那边查不到。
+function planParse(text){
+var out=[],lines=String(text||"").split("\n");
+for(var i=0;i<lines.length;i++){
+  var m=lines[i].match(/^[ \t]*[-*][ \t]*\[([ xX])\][ \t]*(\S.*)$/);
+  if(!m)continue;
+  var raw=m[2].trim();
+  var noteM=raw.match(/〔([^〕]*)〕/);
+  var item=raw.replace(/\s*〔[^〕]*〕\s*$/,"").replace(/\*\*/g,"")
+    .replace(/`/g,"").replace(/\s+/g," ").trim();
+  if(!item)continue;
+  out.push({item:item,done:/[xX]/.test(m[1]),line:i,note:noteM?noteM[1].trim():""});
+}
+return out}
+
+// 按**行号**改勾选状态。后端 planToggle 是按「文本包含」匹配的，这里不用它：
+// 清洗过的文本（空格压成一个、去掉 ** 和反引号）未必还在原文里，真撞上就匹配
+// 不到；行号从 planParse 里带出来，唯一且准确。
+function planSetDone(text,line,wantDone){
+var lines=String(text||"").split("\n");
+if(!(line>=0)||line>=lines.length)return {ok:false,reason:"行号对不上，列表可能过期了，刷新一下"};
+var m=lines[line].match(/^([ \t]*[-*][ \t]*)\[([ xX])\]([\s\S]*)$/);
+if(!m)return {ok:false,reason:"这一行不是勾选项（正文可能被改过），刷新一下"};
+lines[line]=m[1]+(wantDone?"[x]":"[ ]")+m[3];
+return {ok:true,text:lines.join("\n")}}
+
+// 显示已完成方案的开关（默认关）。
+// 🛑 必须定义在模块级 —— 写进 renderPlans 内部就成了「每次渲染重置成 false」，
+//    点一下按钮先变 true、渲染时又被 `var PLAN_ALL=false` 打回原样（踩过）。
+// 为什么要有这个：勾掉最后一项的方案会被下面那个 filter 滤掉，手滑一下就从界面
+// 消失，连「取消勾选」的入口都断了。
+var PLAN_ALL=false;
+// 每份方案的「展开全部」状态：planId → true。
+// 为什么要有：折叠成 8 项时，底下几十项既看不到也勾不了（需求：清单几十项时要能折叠）。
+var PLAN_OPEN={};
+// 拉方案列表 → 每份再拉一次正文 → 前端自己算进度 → 交给 renderPlans。
+// 进度在这里重算：旧进程返回的 done/total 和前端解析结果必须一致，不一致时
+// 以正文为准 —— 数据源只有一份，别让两个算法打架。
+function loadPlans(){
+get("/dsh-memory/plans").then(function(d){
+  var ps=(d&&d.plans)||[];
+  var jobs=ps.map(function(p){
+    return get("/dsh-memory/entry?id="+encodeURIComponent(p.id)+"&level=branch")
+      .then(function(e){
+        if(!e||!e.entry)return;
+        p._content=e.entry.content||"";
+        p.items=planParse(p._content);
+        var dd=0,k;
+        for(k=0;k<p.items.length;k++)if(p.items[k].done)dd++;
+        p.done=dd;p.total=p.items.length;p.todo=p.items.length-dd;
+      }).catch(function(){});
+  });
+  Promise.all(jobs).then(function(){renderPlans(d)}).catch(function(){renderPlans(d)});
+}).catch(function(){})}
+
 function renderPlans(d){
 var box=$("#plans");if(!box)return;
 var ps=(d&&d.plans)||[];
-var act=ps.filter(function(p){return !(p.total>0&&p.todo===0)});
-if(act.length===0){box.innerHTML='';return}
-var h='<div class="ph">📋 方案 <span class="muted" style="font-weight:400">· '+act.length+' 个没做完</span></div>';
+var doneps=ps.filter(function(p){return p.total>0&&p.todo===0});
+var act=PLAN_ALL?ps:ps.filter(function(p){return !(p.total>0&&p.todo===0)});
+var leftN=ps.filter(function(p){return !(p.total>0&&p.todo===0)}).length;
+var h='<div class="ph">📋 方案 <span class="muted" style="font-weight:400">· '+leftN+' 个没做完'+
+  (doneps.length?'，'+doneps.length+' 个已完成':'')+'</span>'+
+  '<button class="mbtn" id="newplan" style="float:right">＋新方案</button>'+
+  (doneps.length?'<button class="mbtn" id="planshowall" style="float:right;margin-right:6px">'+
+    (PLAN_ALL?'隐藏已完成':'显示已完成')+'</button>':'')+
+  '</div>';
+// 内联新建表单（iframe 里 prompt() 会被静默拒绝，不能用它）
+h+='<div id="npbox" style="display:none;margin:0 0 10px">'+
+   '<input id="nptitle" placeholder="新方案标题，例：压缩链路重做" style="width:70%">'+
+   '<button class="mbtn" id="npok" style="margin-left:6px">建</button>'+
+   '<button class="mbtn" id="npcancel" style="margin-left:4px">取消</button>'+
+   '<span class="muted" id="npmsg" style="margin-left:8px;font-size:11.5px"></span></div>';
+if(act.length===0)h+='<div class="muted" style="font-size:11.5px">没有进行中的方案</div>';
 act.slice(0,5).forEach(function(p){
 var pct=p.total>0?Math.round(p.done/p.total*100):0;
+var allDone=(p.total>0&&p.todo===0);
 h+='<div class="planrow" data-id="'+esc(p.id)+'"><div class="ptop">';
-h+='<span class="pttl">'+esc(p.title||'(无标题)')+'</span>';
+h+='<span class="pttl'+(allDone?' pdone':'')+'" data-seek="1" title="点它去搜这个方案的正文">'+esc(p.title||'(无标题)')+'</span>';
 h+='<span class="pnum">'+p.done+'/'+p.total+'</span></div>';
 h+='<div class="pbar"><i style="width:'+pct+'%"></i></div>';
+// 逐项勾选：面板上直接勾，不必走工具。
+// 排序：**没做完的排前面**（同状态内保持原行序）—— 几十项的清单折叠成 8 项时，
+// 前 8 项若全是已勾完的，人打开只看得到"做完的"，真正要干的都压在折叠里。
+// ⚠️ 这里只改渲染顺序，data-pl 带的仍是原文行号，写回不受影响。
+var its=(p.items||[]).slice().sort(function(a,b){
+  if(a.done===b.done)return a.line-b.line;
+  return a.done?1:-1;
+});
+var shown=PLAN_OPEN[p.id]?its.length:8;
+its.slice(0,shown).forEach(function(it){
+h+='<div class="pchk"><label><input type="checkbox" data-pid="'+esc(p.id)+'" data-pl="'+it.line+'"'+
+  (it.done?' checked':'')+'><span'+(it.done?' class="pdone"':'')+'>'+esc(it.item)+'</span></label></div>'});
+// 展开 / 收起：原来只有一句「…还有几十项」，那 39 项既看不到也勾不了
+if(its.length>shown){
+  h+='<button class="mbtn" data-expand="'+esc(p.id)+'" style="font-size:11px;margin:4px 0">'+
+    '展开全部（共 '+its.length+' 项，还有 '+(its.length-shown)+' 项）</button>';
+}else if(its.length>8){
+  h+='<button class="mbtn" data-expand="'+esc(p.id)+'" style="font-size:11px;margin:4px 0">收起（只看前 8 项）</button>';
+}
 if(p.left&&p.left.length)h+='<div class="pleft muted">下一步：'+esc(p.left[0])+'</div>';
 h+='</div>'});
 if(act.length>5)h+='<div class="muted" style="font-size:11.5px">…还有 '+(act.length-5)+' 个</div>';
 box.innerHTML=h;
-// 点一行就把它的正文搜出来（复用现有检索，不另做弹窗）
-var rows=box.querySelectorAll(".planrow");
-for(var i=0;i<rows.length;i++){(function(el){
-el.onclick=function(){var t=el.querySelector(".pttl").textContent;
-var qi=$("#q");qi.value=t;if($("#convchk"))$("#convchk").checked=false;search()}
-})(rows[i])}
+// 点标题 → 搜它
+var tts=box.querySelectorAll('[data-seek]');
+for(var i=0;i<tts.length;i++){(function(el){
+el.onclick=function(){var qi=$("#q");if(!qi)return;qi.value=el.textContent;search();showTab("library")}
+})(tts[i])}
+// 提示要**就地可见**：勾选失败时复选框会回弹，但不回弹又不等于存成功 ——
+// 一定要有一句话告诉人「没改成」，否则就是静默失败。
+// 注意 showMsg 是 openEditor 里的局部函数，这里用不了，得自己来。
+function planMsg(text){
+var box=$("#plans");if(!box)return;
+var el=document.getElementById("planmsg");
+if(!el){
+  el=document.createElement("div");el.id="planmsg";el.className="err";
+  el.style.cssText="font-size:12px;margin:4px 0";
+  box.insertBefore(el,box.firstChild);
+}
+el.textContent=text;
+clearTimeout(planMsg._t);
+planMsg._t=setTimeout(function(){if(el&&el.parentNode)el.parentNode.removeChild(el)},6000);
+}
+// 「显示已完成 / 隐藏已完成」开关
+var psa=$("#planshowall");
+if(psa)psa.onclick=function(){PLAN_ALL=!PLAN_ALL;loadPlans()};
+// 每份方案的「展开全部 / 收起」——状态存 PLAN_OPEN，勾选重建列表后仍然保持
+var exs=box.querySelectorAll("[data-expand]");
+for(var m=0;m<exs.length;m++){(function(b){
+b.onclick=function(e){
+  e.stopPropagation();
+  var pid2=b.getAttribute("data-expand");
+  PLAN_OPEN[pid2]=!PLAN_OPEN[pid2];
+  loadPlans();
+}})(exs[m])}
+// 勾选 → 立刻写库（走 /item/update，只改 content，其它字段一律不传）
+function reloadPlans(){loadPlans()}
+var cks=box.querySelectorAll('input[type=checkbox][data-pid]');
+for(var j=0;j<cks.length;j++){(function(cb){
+cb.onclick=function(e){e.stopPropagation()};
+cb.onchange=function(){
+var want=cb.checked;
+var pid=cb.getAttribute("data-pid");
+var cur=null,k;
+for(k=0;k<ps.length;k++)if(ps[k].id===pid){cur=ps[k];break}
+if(!cur||cur._content==null){cb.checked=!want;planMsg("没拿到这份方案的正文，刷新一下");return}
+var r=planSetDone(cur._content,Number(cb.getAttribute("data-pl")),want);
+if(!r.ok){cb.checked=!want;planMsg(r.reason);return}
+cb.disabled=true;
+post("/dsh-memory/item/update",{id:pid,level:"branch",content:r.text})
+.then(function(res){
+  if(!res||res.ok===false){
+    cb.checked=!want;cb.disabled=false;
+    planMsg("没改成："+((res&&res.error)||"未知"));
+    return;
+  }
+  loadPlans();
+}).catch(function(e){cb.checked=!want;cb.disabled=false;planMsg("失败："+e.message)})
+}})(cks[j])}
+// ＋新方案：内联表单 → POST /item/add（level=branch, category=plan）
+// force:true 是必须的：正文模板每份都一样，不跳过查重第二份就建不出来。
+var np=$("#newplan"),npbox=$("#npbox");
+if(np&&npbox)np.onclick=function(){
+npbox.style.display=(npbox.style.display==="none"?"":"none");
+if(npbox.style.display!=="none"){var t=$("#nptitle");if(t)t.focus()}};
+var npok=$("#npok");
+if(npok)npok.onclick=function(){
+var t=$("#nptitle"),msg=$("#npmsg");
+var title=t?t.value.trim():"";
+if(!title){if(msg)msg.textContent="先写个标题";return}
+npok.disabled=true;
+post("/dsh-memory/item/add",{
+  level:"branch",category:"plan",title:title,
+  content:"- [ ] 待补充第一步",project:"全局",force:true})
+.then(function(r){
+  npok.disabled=false;
+  if(!r||r.ok===false){if(msg)msg.textContent="没建成："+((r&&r.error)||"未知");return}
+  if(t)t.value="";npbox.style.display="none";if(msg)msg.textContent="";
+  loadPlans();
+}).catch(function(e){npok.disabled=false;if(msg)msg.textContent="失败："+e.message})
+};
+var npc=$("#npcancel");
+if(npc)npc.onclick=function(){npbox.style.display="none"};
 }
 var convBusy=false;
 // ========== 分区 6/8：搜索 ==========
@@ -470,7 +1410,10 @@ document.addEventListener("click",function(e){
   var t=e.target;
   if(t&&t.className==="more")convExpand(t);
 });
-$("#go").onclick=search;$("#q").onkeydown=function(e){if(e.key==="Enter")search()};
+// 🛑 搜索时**不要**再调 tlClose —— 它会 showTab("library") → 触发 tlFetch，
+//    两个异步请求同时往 #out 写，谁后到谁赢，搜索结果可能被时间线盖掉。
+function doSearch(){ search() }
+$("#go").onclick=doSearch;$("#q").onkeydown=function(e){if(e.key==="Enter")doSearch()};
 
 var CUR=[];
 function renderHits(list){
@@ -1047,7 +1990,7 @@ function openNewProject(prefill){
   if(!box){box=document.createElement("div");box.id="pedit";
     var host=document.getElementById("proj");
     host.parentNode.insertBefore(box,host);}
-  box.innerHTML="";
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
   var head=document.createElement("div");head.className="edh";head.textContent="新建项目核心";
   var r1=document.createElement("div");r1.className="edrow";
   var l1=document.createElement("label");l1.textContent="项目名";
@@ -1116,7 +2059,7 @@ function openProjEditor(name){
     if(!box){box=document.createElement("div");box.id="pedit";
       var host=document.getElementById("proj");
       host.parentNode.insertBefore(box,host);}
-    box.innerHTML="";
+    box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
     var head=document.createElement("div");head.className="edh";
     head.textContent="编辑项目核心："+name+"（"+r.file+"，上限 "+LIMIT+" 字符）";
     var ta=document.createElement("textarea");ta.rows=14;ta.value=r.content||"";
@@ -1174,7 +2117,7 @@ function openRenameProject(name){
   if(!box){box=document.createElement("div");box.id="pedit";
     var host=document.getElementById("proj");
     host.parentNode.insertBefore(box,host);}
-  box.innerHTML="";
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
   var wrap=document.createElement("div");wrap.className="ed";
   var head=document.createElement("div");head.className="edh";
   head.textContent="重命名项目："+name;
@@ -1221,7 +2164,7 @@ function openDeleteProject(name){
   if(!box){box=document.createElement("div");box.id="pedit";
     var host=document.getElementById("proj");
     host.parentNode.insertBefore(box,host);}
-  box.innerHTML="";
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
   var wrap=document.createElement("div");wrap.className="ed";
   var head=document.createElement("div");head.className="edh";
   head.textContent="删除项目："+name;
@@ -1278,7 +2221,7 @@ function openMergeProject(name){
   if(!box){box=document.createElement("div");box.id="pedit";
     var host=document.getElementById("proj");
     host.parentNode.insertBefore(box,host);}
-  box.innerHTML="";
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
   var wrap=document.createElement("div");wrap.className="ed";
   var head=document.createElement("div");head.className="edh";
   head.textContent="合并：「"+name+"」并进另一个项目";
@@ -1367,19 +2310,8 @@ $("#addbtn").onclick=function(){openEditor(null)};
     try{
       var ac=new AbortController();
       var timer=setTimeout(function(){ac.abort()},8000);
-      var r=await fetch('/dsh-memory/compact',{method:'POST',signal:ac.signal,headers:{'x-dsh-memory-panel':'1'}});
+      var r=await fetch('/dsh-memory/compact',{method:'POST',signal:ac.signal});
       clearTimeout(timer);
-      // 🛑 2026-12-06 修：以前没带 x-dsh-memory-panel，后端 trustOk 直接 401，
-      //    而 401 回的是纯文本 'unauthorized' ⇒ r.json() 抛错 ⇒ 落到下面 catch
-      //    被当成「连接被断＝压缩已开始」⇒ 界面显示「已发起」，实际什么都没发生。
-      //    现在先看状态码，401 明确报被拒。
-      if(r.status===401){
-        btn.textContent='⚠️ 被拒绝';
-        btn.title='面板鉴权没过（401）。刷新一次页面再试。';
-        // ⚠️ 必须自己把按钮放回来：上面已经禁用了，这里 return 会让按钮永久点不动
-        btn.disabled=false;
-        return;
-      }
       var j=await r.json();
       if(j.ok){
         btn.textContent='🧻 已发起';
