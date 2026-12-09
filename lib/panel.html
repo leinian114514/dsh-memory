@@ -358,19 +358,25 @@ body > *:not(#mem-bg-layer):not(#mem-bg-veil){position:relative;z-index:2}
 #q,#nptitle,#edti,#edct,#edkw,#edpj,#edcx{background:var(--mem-card,#12161d) !important;
   color:var(--mem-text,#dfe6f2) !important;
   border-color:var(--mem-line,#2a3346) !important}
+/* 这两条工具条原来没有底色，标签直接压在背景图上 —— 背景一亮字就没了。
+   统一给一层跟「面板透明」联动的底，和统计卡片同一套语言。 */
 .verbar{display:flex;align-items:center;gap:9px;margin:0 0 8px;
-  font-size:12px;color:var(--mem-dim,#8d9bb4)}
+  padding:6px 10px;border-radius:10px;border:1px solid var(--mem-line,#2b3648);
+  background:var(--mem-plate,rgba(30,38,50,.28));
+  font-size:12px;color:var(--mem-text,#c2cfe6)}
 .verbar #verTxt b{font-weight:600}
 .verbar #verTxt .up{color:#7cc4ff}
 .verbar #verTxt .stale{color:#e8b464}
-.skinbar{display:flex;align-items:center;gap:8px;margin:0 0 14px;
-  font-size:12px;color:var(--mem-dim,#8d9bb4)}
+.skinbar{display:flex;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap;
+  padding:6px 10px;border-radius:10px;border:1px solid var(--mem-line,#2b3648);
+  background:var(--mem-plate,rgba(30,38,50,.28));
+  font-size:12px;color:var(--mem-text,#c2cfe6)}
 .skinbar select{background:var(--btn-bg,var(--mem-card,#1a2029));color:var(--mem-text,#c9d3e6);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   border:1px solid var(--mem-line,#2a3346);border-radius:8px;padding:5px 10px;font-size:12px}
 .skinbar input[type=color]{width:28px;height:26px;padding:0;border:1px solid var(--mem-line,#2a3346);
   border-radius:8px;background:none;cursor:pointer}
-.skin-lb{color:var(--mem-dim,#8d9bb4)}
+.skin-lb{color:var(--mem-text,#c2cfe6)}
 /* 这几处原来写死浅色，浅色主题下等于白字压白底 */
 .ph,.ph .muted{color:var(--mem-text,#c9d3e6) !important}
 .ph .muted{color:var(--mem-dim,#8d9bb4) !important}
@@ -865,8 +871,7 @@ tlFetch()}
 //    只能滚回顶再找。现在：再点一次收起，并且打开时自动滚到时间线。
 // 🆕 2026-12-07：4 个标签页。原来四块功能全堆一页，点开任何一块都要滚，
 //    还互相顶着（时间线在页面最底下、上面压着统计/方案/项目）。
-//    用户原话：「不是同一个功能，而每一个功能都很有必要、而且会占很大一块的时候，
-//    其实可以分成多页」——判据就是**一眼看不完、要滚动**。
+//    判据就是**一眼看不完、要滚动** —— 那就该分成多页。
 var CUR_TAB='overview';
 function showTab(t){
   CUR_TAB=t;
@@ -983,6 +988,21 @@ function memApplyBg(url){
   veil.style.display = 'block';
   document.body.setAttribute('data-hasbg', '1');
 }
+// 从插件配置的 userBgPath 取私有背景图。
+// 好处：图在后端，不依赖浏览器存储 —— 换端口/清缓存/换浏览器都不会丢。
+// 没配或文件不在 → 404 → 静默忽略，继续用内置渐变预设。
+function memFetchUserBg(){
+  try {
+    fetch('/dsh-memory/user-bg', { headers: { 'x-dsh-memory-panel': '1' } })
+      .then(function(r){ return r.ok ? r.blob() : null })
+      .then(function(b){
+        if (!b) return;
+        memApplyBg(URL.createObjectURL(b));
+      })
+      .catch(function(){});
+  } catch(e) {}
+}
+
 function memBindBg(){
   var f = document.getElementById('bgfile');
   var btn = document.getElementById('bgbtn');
@@ -1033,8 +1053,10 @@ function memBindBg(){
   }
   try {
     var saved = localStorage.getItem('dsh_mem_bg');
+    // 浏览器里存过（用户自己点按钮选的）优先；没有就去后端取配置好的那张
     if (saved) memApplyBg(saved);
-  } catch(e) {}
+    else memFetchUserBg();
+  } catch(e) { memFetchUserBg() }
 }
 
 function memBindBtnOp(){
